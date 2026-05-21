@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Naam Jaap Counter</title>
+
+<!-- ================= ADSENSE READY ================= -->
+<script async
+src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=YOUR_ADSENSE_ID"
+crossorigin="anonymous"></script>
+
+<!-- ================= PWA ================= -->
+<link rel="manifest" href="manifest.json">
+
+<style>
+
+body{
+  text-align:center;
+  font-family:sans-serif;
+  background:#fff8e7;
+  padding:20px;
+}
+
+h2{ color:#b22222; }
+
+select,input{
+  padding:10px;
+  font-size:18px;
+  margin-top:10px;
+  border-radius:8px;
+}
+
+button{
+  padding:10px 20px;
+  font-size:18px;
+  margin-top:10px;
+  cursor:pointer;
+  border:none;
+  border-radius:8px;
+  background:orange;
+  color:white;
+}
+
+.circle{
+  width:220px;
+  height:220px;
+  border-radius:50%;
+  background:#ffdd99;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-size:50px;
+  margin:30px auto;
+  border:4px solid #333;
+  user-select:none;
+}
+
+.box{ margin-top:15px; font-size:20px; font-weight:bold; }
+
+.reminderBox{
+  margin-top:20px;
+  padding:15px;
+  background:#fff2cc;
+  border-radius:10px;
+}
+
+footer{
+  margin-top:40px;
+  font-size:13px;
+  color:gray;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>🕉 Naam Jaap Counter</h2>
+
+<!-- GOD SELECT -->
+<select id="godSelect" onchange="loadCount()">
+<option>राधा</option>
+<option>राम</option>
+<option>हरे कृष्ण</option>
+<option>ॐ</option>
+<option>ॐ नमः शिवाय</option>
+</select>
+
+<br>
+
+<input id="newGod" placeholder="नया नाम जोड़ें">
+<button onclick="addGod()">Add Name</button>
+
+<br>
+
+<input type="number" id="dailyTargetInput" placeholder="Daily Target">
+<button onclick="setTarget()">Set Target</button>
+
+<!-- COUNTER -->
+<div id="circle" class="circle">0</div>
+
+<div class="box">माला: <span id="malaCount">0</span></div>
+<div class="box">आज का जाप: <span id="dailyCount">0</span></div>
+<div class="box">Yearly: <span id="yearlyCount">0</span></div>
+
+<div class="box">Target: <span id="targetText">0</span></div>
+<div id="targetDone" class="box"></div>
+
+<button onclick="restartCount()">Reset</button>
+
+<!-- REMINDER -->
+<div class="reminderBox">
+
+<h3>⏰ Reminder</h3>
+
+<input type="number" id="reminderMinutes" placeholder="Minutes">
+<button onclick="startReminder()">Start</button>
+<button onclick="stopReminder()">Stop</button>
+
+</div>
+
+<!-- ADS SLOT -->
+<div style="margin-top:30px;">
+<!-- AdSense Ad -->
+<ins class="adsbygoogle"
+     style="display:block"
+     data-ad-client="YOUR_ADSENSE_ID"
+     data-ad-slot="YOUR_SLOT"
+     data-ad-format="auto"
+     data-full-width-responsive="true"></ins>
+
+<script>
+(adsbygoogle = window.adsbygoogle || []).push({});
+</script>
+</div>
+
+<!-- CONSENT -->
+<div id="consentBox"
+style="position:fixed;bottom:0;left:0;right:0;background:#222;color:white;padding:10px;z-index:9999;">
+
+We use cookies for ads & analytics.
+
+<button onclick="acceptConsent()">Accept</button>
+
+</div>
+
+<!-- PRIVACY -->
+<footer>
+<a href="privacy.html" target="_blank" style="color:blue;">
+Privacy Policy
+</a>
+<br><br>
+This app is for spiritual practice only.
+</footer>
+
+<script>
+
+/* ================= CORE ================= */
+
+let currentGod = document.getElementById("godSelect").value;
+let reminderInterval = null;
+let isMuted = false;
+let voiceVolume = 1;
+
+/* LOAD */
+function loadCount(){
+
+  currentGod = document.getElementById("godSelect").value;
+
+  let count = Number(localStorage.getItem(currentGod)) || 0;
+
+  document.getElementById("circle").innerText = count;
+
+  updateMala(count);
+  loadDaily();
+  loadYearly();
+  loadTarget();
+}
+
+/* INCREASE */
+function increase(){
+
+  let old = Number(localStorage.getItem(currentGod)) || 0;
+  let newVal = old + 1;
+
+  localStorage.setItem(currentGod,newVal);
+
+  document.getElementById("circle").innerText = newVal;
+
+  updateMala(newVal);
+  increaseDaily();
+  increaseYearly();
+
+  vibratePhone();
+  playGodName();
+  checkTarget();
+}
+
+/* MALA */
+function updateMala(c){
+  let m = Math.floor(c/108);
+  let r = c%108;
+  document.getElementById("malaCount").innerText = m+" ("+r+"/108)";
+}
+
+/* DAILY */
+function getToday(){
+  return "daily_"+new Date().toDateString();
+}
+
+function loadDaily(){
+  document.getElementById("dailyCount").innerText =
+  localStorage.getItem(getToday()) || 0;
+}
+
+function increaseDaily(){
+  let k = getToday();
+  let v = Number(localStorage.getItem(k)) || 0;
+  localStorage.setItem(k,v+1);
+  loadDaily();
+}
+
+/* YEARLY */
+function getYear(){
+  return "year_"+new Date().getFullYear();
+}
+
+function loadYearly(){
+  document.getElementById("yearlyCount").innerText =
+  localStorage.getItem(getYear()) || 0;
+}
+
+function increaseYearly(){
+  let k = getYear();
+  let v = Number(localStorage.getItem(k)) || 0;
+  localStorage.setItem(k,v+1);
+  loadYearly();
+}
+
+/* TARGET */
+function setTarget(){
+  let t = document.getElementById("dailyTargetInput").value;
+  localStorage.setItem("target",t);
+  loadTarget();
+}
+
+function loadTarget(){
+  document.getElementById("targetText").innerText =
+  localStorage.getItem("target") || 0;
+}
+
+function checkTarget(){
+  let d = Number(localStorage.getItem(getToday())) || 0;
+  let t = Number(localStorage.getItem("target")) || 0;
+
+  if(t>0 && d>=t){
+    document.getElementById("targetDone").innerText =
+    "✅ Target Complete";
+  }
+}
+
+/* RESET */
+function restartCount(){
+  if(confirm("Reset?")){
+    localStorage.setItem(currentGod,0);
+    loadCount();
+  }
+}
+
+/* GOD NAME VOICE */
+function playGodName(){
+  if(isMuted) return;
+
+  let msg = new SpeechSynthesisUtterance(currentGod);
+  msg.volume = voiceVolume;
+  msg.lang = "hi-IN";
+  speechSynthesis.speak(msg);
+}
+
+/* VIBRATION SAFE */
+function vibratePhone(){
+  if(navigator.vibrate){
+    navigator.vibrate(100);
+  }
+}
+
+/* ADD GOD */
+function addGod(){
+  let v = document.getElementById("newGod").value;
+  if(v){
+    let opt = document.createElement("option");
+    opt.text = v;
+    document.getElementById("godSelect").add(opt);
+  }
+}
+
+/* REMINDER */
+function startReminder(){
+  let m = document.getElementById("reminderMinutes").value;
+  if(reminderInterval) clearInterval(reminderInterval);
+
+  reminderInterval = setInterval(()=>{
+    vibratePhone();
+    playGodName();
+  }, m*60000);
+}
+
+function stopReminder(){
+  clearInterval(reminderInterval);
+}
+
+/* CONSENT */
+function acceptConsent(){
+  localStorage.setItem("consent","yes");
+  document.getElementById("consentBox").style.display="none";
+}
+
+if(localStorage.getItem("consent")==="yes"){
+  document.getElementById("consentBox").style.display="none";
+}
+
+/* EVENTS */
+document.getElementById("circle").addEventListener("click",increase);
+
+/* INIT */
+loadCount();
+
+</script>
+
+</body>
+</html>
